@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/error_mapper.dart';
+import 'establishments_providers.dart';
+
+class EstablishmentDetailScreen extends ConsumerWidget {
+  final String establishmentId;
+
+  const EstablishmentDetailScreen({super.key, required this.establishmentId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(establishmentByIdProvider(establishmentId));
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Établissement')),
+      body: async.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(mapErrorToMessage(err), textAlign: TextAlign.center),
+          ),
+        ),
+        data: (e) {
+          final name = e['name'] as String? ?? 'Sans nom';
+          final description = e['description'] as String?;
+          final category = e['category'] as String?;
+          final address = e['address'] as String;
+          final status = e['status'] as String?;
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                    child: Text(
+                      name.isNotEmpty ? name[0].toUpperCase() : '?',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (status != null && status != 'approved')
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Chip(
+                              label: Text(
+                                status == 'pending' ? 'En attente' : 'Rejeté',
+                              ),
+                              backgroundColor: status == 'pending'
+                                  ? Colors.orange.shade100
+                                  : Colors.red.shade100,
+                              side: BorderSide.none,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              if (category != null && category.isNotEmpty) ...[
+                _InfoRow(
+                  icon: Icons.category,
+                  label: 'Catégorie',
+                  value: category,
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (address.isNotEmpty) ...[
+                _InfoRow(
+                  icon: Icons.location_on,
+                  label: 'Adresse',
+                  value: address,
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (description != null && description.isNotEmpty) ...[
+                const Text(
+                  'Description',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(description),
+                const SizedBox(height: 24),
+              ],
+              const Divider(),
+              const SizedBox(height: 16),
+              const Text(
+                'Services',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              const Center(
+                child: Text(
+                  'La liste des services arrive en Phase 11.2.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+              const SizedBox(height: 2),
+              Text(value, style: const TextStyle(fontSize: 15)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
