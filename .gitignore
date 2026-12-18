@@ -57,3 +57,9 @@ app.*.map.json
 # IDE
 .idea/
 .vscode/
+
+# Requetes locales Supabase
+supabase/snippets/
+#Cache / fichier de version ClI supabase
+cli-latest
+supabase/.temp/
