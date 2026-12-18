@@ -18,6 +18,13 @@ final authStateChangesProvider = StreamProvider<AuthState>((ref) {
 /// Fournisseur pour l'utilisateur actuel
 /// Renvoie l'utilisateur actuellement connecté, ou null si aucun utilisateur n'est connecté ou en cours de connexion.
 final currentUserProvider = Provider<User?>((ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  return authRepository.currentUser;
+  final authState = ref.watch(authStateChangesProvider);
+
+  return authState.when(
+    data: (state) => state.session?.user,
+    loading: () {
+      return ref.read(authRepositoryProvider).currentUser;
+    },
+    error: (_, _) => null,
+  );
 });
