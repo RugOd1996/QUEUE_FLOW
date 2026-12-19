@@ -160,7 +160,7 @@ class _ServiceCard extends ConsumerWidget {
             waitAsync.when(
               loading: () => const LinearProgressIndicator(),
 
-              error: (_, __) => const Text(
+              error: (_, _) => const Text(
                 "Temps d'attente indisponible",
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),

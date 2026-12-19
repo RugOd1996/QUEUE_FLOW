@@ -204,7 +204,7 @@ class _CounterCardState extends ConsumerState<_CounterCard> {
             const SizedBox(height: 8),
             servicesAsync.when(
               loading: () => const LinearProgressIndicator(),
-              error: (_, __) => const Text(
+              error: (_, _) => const Text(
                 'Impossible de charger les services',
                 style: TextStyle(color: Colors.red, fontSize: 12),
               ),
