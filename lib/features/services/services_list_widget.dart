@@ -90,8 +90,6 @@ class _ServiceCard extends ConsumerWidget {
 
     final waitAsync = ref.watch(serviceWaitTimeProvider(serviceId));
 
-    final ticketRepo = ref.read(ticketsRepositoryProvider);
-
     // Vérifier si l'utilisateur est owner/manager de l'établissement.
     // (Amélioration : provider canManage )
 
@@ -237,7 +235,7 @@ class _ServiceCard extends ConsumerWidget {
                       child: FilledButton.icon(
                         onPressed: (!isActive || isQueueUnavailable)
                             ? null
-                            : () => ticketRepo.takeTicket(serviceId),
+                            : () => _takeTicket(context, ref, serviceId),
                         icon: const Icon(Icons.confirmation_number),
                         label: const Text('Prendre un ticket'),
                       ),
@@ -250,5 +248,39 @@ class _ServiceCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _takeTicket(
+    BuildContext context,
+    WidgetRef ref,
+    String serviceId,
+  ) async {
+    try {
+      // Appel RPC take_ticket
+      final ticketRepo = ref.read(ticketsRepositoryProvider);
+      final result = await ticketRepo.takeTicket(serviceId);
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Ticket n°${result['ticket_number']} pris avec succès !',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+        // Rafraîchir le temps d'attente
+        ref.invalidate(serviceWaitTimeProvider(serviceId));
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(mapErrorToMessage(e)),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 }
