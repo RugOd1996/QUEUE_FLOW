@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:queue_flow/core/supabase_client.dart';
-import 'package:queue_flow/features/authentification/auth_provider.dart';
 import 'package:queue_flow/features/services/services_form_screen.dart';
 import 'package:queue_flow/features/services/services_provider.dart';
+import 'package:queue_flow/features/tickets/tickets_providers.dart';
 
 import '../../core/error_mapper.dart';
 
@@ -11,8 +10,13 @@ import '../../core/error_mapper.dart';
 /// Utilisée dans EstablishmentDetailScreen.
 class ServicesListWidget extends ConsumerWidget {
   final String establishmentId;
+  final bool canManage;
 
-  const ServicesListWidget({super.key, required this.establishmentId});
+  const ServicesListWidget({
+    super.key,
+    required this.establishmentId,
+    this.canManage = false,
+  }); // NOUVEAU — défaut false
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,6 +58,7 @@ class ServicesListWidget extends ConsumerWidget {
               _ServiceCard(
                 service: services[i],
                 establishmentId: establishmentId,
+                canManage: canManage,
               ),
               if (i < services.length - 1) const SizedBox(height: 12),
             ],
@@ -67,8 +72,13 @@ class ServicesListWidget extends ConsumerWidget {
 class _ServiceCard extends ConsumerWidget {
   final Map<String, dynamic> service;
   final String establishmentId;
+  final bool canManage; // NOUVEAU
 
-  const _ServiceCard({required this.service, required this.establishmentId});
+  const _ServiceCard({
+    required this.service,
+    required this.establishmentId,
+    required this.canManage,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,13 +90,11 @@ class _ServiceCard extends ConsumerWidget {
 
     final waitAsync = ref.watch(serviceWaitTimeProvider(serviceId));
 
+    final ticketRepo = ref.read(ticketsRepositoryProvider);
+
     // Vérifier si l'utilisateur est owner/manager de l'établissement.
-    // On utilise le provider des memberships (à créer).
-    // Pour l'instant, on regarde si l'utilisateur est connecté et
-    // on laisse le backend refuser si pas autorisé.
-    // (Amélioration : provider isEstablishmentManager en 11.6.)
-    final currentUser = ref.watch(currentUserProvider);
-    final canEdit = currentUser != null;
+    // (Amélioration : provider canManage )
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -118,7 +126,7 @@ class _ServiceCard extends ConsumerWidget {
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
-                if (canEdit)
+                if (canManage)
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, size: 20),
                     tooltip: 'Modifier',
@@ -229,7 +237,7 @@ class _ServiceCard extends ConsumerWidget {
                       child: FilledButton.icon(
                         onPressed: (!isActive || isQueueUnavailable)
                             ? null
-                            : () => _takeTicket(context, ref, serviceId),
+                            : () => ticketRepo.takeTicket(serviceId),
                         icon: const Icon(Icons.confirmation_number),
                         label: const Text('Prendre un ticket'),
                       ),
@@ -243,52 +251,4 @@ class _ServiceCard extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _takeTicket(
-    BuildContext context,
-    WidgetRef ref,
-    String serviceId,
-  ) async {
-    try {
-      // Appel RPC take_ticket
-      // On utilise supabase directement pour ça.
-      // (À déplacer dans un TicketsRepository en 11.4.)
-      final result = await supabaseTakeTicket(serviceId);
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Ticket n°${result['ticket_number']} pris avec succès !',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-        // Rafraîchir le temps d'attente
-        ref.invalidate(serviceWaitTimeProvider(serviceId));
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(mapErrorToMessage(e)),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
 }
-
-/// Appel RPC take_ticket.
-/// Note : sera déplacé dans TicketsRepository en Phase 11.4.
-Future<Map<String, dynamic>> supabaseTakeTicket(String serviceId) async {
-  final result = await supabase.rpc(
-    'take_ticket',
-    params: {'p_service_id': serviceId},
-  );
-  return Map<String, dynamic>.from(result as Map);
-}
-
-// Import de supabase client
-// (à ajouter en haut du fichier)

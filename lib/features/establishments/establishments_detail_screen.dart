@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:queue_flow/features/counters/counters_management_screen.dart';
 import 'package:queue_flow/features/services/services_form_screen.dart';
 
 import '../../core/error_mapper.dart';
 import '../services/services_list_widget.dart';
+import '../counters/counters_management_screen.dart';
+import '../tickets/agent_dashboard_screen.dart';
 import 'establishments_providers.dart';
+import 'role_helpers.dart';
 
 class EstablishmentDetailScreen extends ConsumerWidget {
   final String establishmentId;
@@ -15,6 +17,7 @@ class EstablishmentDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(establishmentByIdProvider(establishmentId));
+    final membershipAsync = ref.watch(myMembershipProvider(establishmentId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Établissement')),
@@ -27,10 +30,14 @@ class EstablishmentDetailScreen extends ConsumerWidget {
           ),
         ),
         data: (e) {
+          final membership = membershipAsync.value;
+          final canManage = RoleHelpers.canManage(membership);
+          final canOperate = RoleHelpers.canOperate(membership);
+
           final name = e['name'] as String? ?? 'Sans nom';
           final description = e['description'] as String?;
           final category = e['category'] as String?;
-          final address = e['address'] as String;
+          final address = e['address'] as String?;
           final status = e['status'] as String?;
 
           return ListView(
@@ -91,7 +98,7 @@ class EstablishmentDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (address.isNotEmpty) ...[
+              if (address != null && address.isNotEmpty) ...[
                 _InfoRow(
                   icon: Icons.location_on,
                   label: 'Adresse',
@@ -108,8 +115,33 @@ class EstablishmentDetailScreen extends ConsumerWidget {
                 Text(description),
                 const SizedBox(height: 24),
               ],
+
+              // Bouton "Dashboard agent" si membre actif.
+              if (canOperate) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AgentDashboardScreen(
+                            establishmentId: establishmentId,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.support_agent),
+                    label: const Text('Ouvrir le dashboard agent'),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+
               const Divider(),
               const SizedBox(height: 16),
+
+              // --- Section Guichets ---
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -117,33 +149,37 @@ class EstablishmentDetailScreen extends ConsumerWidget {
                     'Guichets',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  FilledButton.tonalIcon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => CountersManagementScreen(
-                            establishmentId: establishmentId,
+                  if (canManage)
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CountersManagementScreen(
+                              establishmentId: establishmentId,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.support_agent, size: 18),
-                    label: const Text('Gérer'),
-                  ),
+                        );
+                      },
+                      icon: const Icon(Icons.support_agent, size: 18),
+                      label: const Text('Gérer'),
+                    ),
                 ],
               ),
-              const SizedBox(height: 8),
-              // Petit texte explicatif
-              Text(
-                'Les guichets sont nécessaires pour appeler les tickets et calculer le temps d\'attente.',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-              ),
+              if (canManage)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Les guichets sont nécessaires pour appeler les tickets et calculer le temps d\'attente.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ),
               const SizedBox(height: 16),
+
               const Divider(),
               const SizedBox(height: 16),
 
-              // --- SECTION Services existante ---
+              // --- Section Services ---
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -151,24 +187,28 @@ class EstablishmentDetailScreen extends ConsumerWidget {
                     'Services',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  FilledButton.tonalIcon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ServiceFormScreen(
-                            establishmentId: establishmentId,
+                  if (canManage)
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ServiceFormScreen(
+                              establishmentId: establishmentId,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Ajouter'),
-                  ),
+                        );
+                      },
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Ajouter'),
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
-              ServicesListWidget(establishmentId: establishmentId),
+              ServicesListWidget(
+                establishmentId: establishmentId,
+                canManage: canManage,
+              ),
             ],
           );
         },
