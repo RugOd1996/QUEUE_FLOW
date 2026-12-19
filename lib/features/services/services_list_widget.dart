@@ -174,9 +174,7 @@ class _ServiceCard extends ConsumerWidget {
                     data['queue_status'] as String? ?? 'not_created';
 
                 final isQueueUnavailable =
-                    queueStatus == 'suspended' ||
-                    queueStatus == 'closed' ||
-                    queueStatus == 'not_created';
+                    queueStatus == 'suspended' || queueStatus == 'closed';
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
