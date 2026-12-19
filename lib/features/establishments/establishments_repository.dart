@@ -83,4 +83,61 @@ class EstablishmentsRepository {
     );
     return Map<String, dynamic>.from(result as Map);
   }
+
+  /// Liste les établissements où l'utilisateur est membre
+  /// (owner/manager/agent).
+  /// RLS filtre déjà : un membre voit les memberships de son
+  /// établissement, mais on passe par une jointure explicite pour
+  /// récupérer les établissements.
+  Future<List<Map<String, dynamic>>> listMyEstablishments() async {
+    final userId = supabase.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    // Récupérer les memberships de l'utilisateur.
+    final memberships = await supabase
+        .from('memberships')
+        .select('establishment_id, role')
+        .eq('user_id', userId);
+
+    if (memberships.isEmpty) return [];
+
+    final ids = memberships
+        .map((m) => m['establishment_id'] as String)
+        .toList();
+
+    // Récupérer les établissements correspondants.
+    final establishments = await supabase
+        .from('establishments')
+        .select()
+        .inFilter('id', ids)
+        .order('name', ascending: true);
+
+    // Ajouter le rôle à chaque établissement.
+    final roleByEstId = {
+      for (final m in memberships)
+        m['establishment_id'] as String: m['role'] as String,
+    };
+
+    return establishments.map((e) {
+      final map = Map<String, dynamic>.from(e);
+      map['my_role'] = roleByEstId[e['id'] as String];
+      return map;
+    }).toList();
+  }
+
+  /// Retourne le membership de l'utilisateur courant dans un
+  /// établissement, ou null s'il n'est pas membre.
+  Future<Map<String, dynamic>?> getMyMembership(String establishmentId) async {
+    final userId = supabase.auth.currentUser?.id;
+    if (userId == null) return null;
+
+    final result = await supabase
+        .from('memberships')
+        .select('user_id, establishment_id, role')
+        .eq('user_id', userId)
+        .eq('establishment_id', establishmentId)
+        .maybeSingle();
+
+    return result;
+  }
 }

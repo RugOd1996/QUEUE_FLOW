@@ -31,3 +31,11 @@ final pendingEstablishmentsProvider =
       final repo = ref.watch(establishmentsRepositoryProvider);
       return repo.listPending();
     });
+
+/// Liste des établissements où l'utilisateur est membre.
+final myEstablishmentsProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
+  final repo = ref.watch(establishmentsRepositoryProvider);
+  return repo.listMyEstablishments();
+});
