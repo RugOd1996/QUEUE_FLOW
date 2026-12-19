@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:queue_flow/features/counters/counters_management_screen.dart';
 import 'package:queue_flow/features/services/services_form_screen.dart';
 
 import '../../core/error_mapper.dart';
@@ -109,6 +110,40 @@ class EstablishmentDetailScreen extends ConsumerWidget {
               ],
               const Divider(),
               const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Guichets',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CountersManagementScreen(
+                            establishmentId: establishmentId,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.support_agent, size: 18),
+                    label: const Text('Gérer'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Petit texte explicatif
+              Text(
+                'Les guichets sont nécessaires pour appeler les tickets et calculer le temps d\'attente.',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 16),
+
+              // --- SECTION Services existante ---
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
