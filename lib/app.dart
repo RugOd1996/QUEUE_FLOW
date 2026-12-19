@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:queue_flow/features/authentification/auth_provider.dart';
 import 'package:queue_flow/features/authentification/auth_screen.dart';
 import 'package:queue_flow/features/establishments/create_establichments_screen.dart';
-import 'package:queue_flow/features/tickets/agent_dashboard_screen.dart';
+import 'package:queue_flow/features/establishments/my_establishments_screen.dart';
+
 import 'package:queue_flow/features/tickets/my_tickets_screen.dart';
 
 import 'features/establishments/establishments_list_screen.dart';
@@ -115,14 +116,18 @@ class _HomeScreen extends ConsumerWidget {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.support_agent),
-                    title: const Text('Espace agent'),
+                    leading: const Icon(Icons.business),
+                    title: const Text('Mes établissements'),
                     onTap: () {
                       Navigator.pop(context);
-                      _selectEstablishmentAndOpenAgentDashboard(context, ref);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MyEstablishmentsScreen(),
+                        ),
+                      );
                     },
                   ),
-
                   ListTile(
                     leading: const Icon(Icons.admin_panel_settings),
                     title: const Text('Administration'),
@@ -152,47 +157,6 @@ class _HomeScreen extends ConsumerWidget {
               ),
             )
           : null,
-    );
-  }
-
-  Future<void> _selectEstablishmentAndOpenAgentDashboard(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    // Pour le MVP : on ouvre un dialog qui demande l'ID de l'établissement.
-    // (En Phase 11.5+, on listera les établissements où l'utilisateur est
-    // membre via un provider dédié.)
-    final ctrl = TextEditingController();
-    final id = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Établissement'),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(
-            labelText: 'ID de l\'établissement',
-            hintText: 'Copiez l\'ID depuis Supabase',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Ouvrir'),
-          ),
-        ],
-      ),
-    );
-    if (id == null || id.isEmpty) return;
-    if (!context.mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AgentDashboardScreen(establishmentId: id),
-      ),
     );
   }
 }
