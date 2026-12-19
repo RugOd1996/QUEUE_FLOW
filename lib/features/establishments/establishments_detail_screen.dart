@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:queue_flow/features/services/services_form_screen.dart';
 
 import '../../core/error_mapper.dart';
+import '../services/services_list_widget.dart';
 import 'establishments_providers.dart';
 
 class EstablishmentDetailScreen extends ConsumerWidget {
@@ -107,17 +109,31 @@ class EstablishmentDetailScreen extends ConsumerWidget {
               ],
               const Divider(),
               const SizedBox(height: 16),
-              const Text(
-                'Services',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Services',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ServiceFormScreen(
+                            establishmentId: establishmentId,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Ajouter'),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
-              const Center(
-                child: Text(
-                  'La liste des services arrive en Phase 11.2.',
-                  style: TextStyle(color: Colors.grey),
-                ),
-              ),
+              ServicesListWidget(establishmentId: establishmentId),
             ],
           );
         },
